@@ -1615,6 +1615,16 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      - name: Patch built-in server & options
+        shell: bash
+        env:
+          RD_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+          RD_KEY: ${{ secrets.RS_PUB_KEY }}
+          RD_API: ${{ secrets.API_SERVER }}
+          RD_BUILD_TYPE: ${{ inputs.build-type }}
+          RD_PRESET_PASSWORD: ${{ secrets.RD_PRESET_PASSWORD }}
+        run: python3 .github/patch_server.py "$RD_SERVER" "$RD_KEY" "$RD_API" "$RD_BUILD_TYPE" "$RD_PRESET_PASSWORD"
+
       - name: Check JNI natives are in ffi.FFI
         # Custom clients rename com.carriez.flutter_hbb; only ffi.FFI keeps its name.
         shell: bash
@@ -1801,6 +1811,13 @@ jobs:
           popd
           mkdir -p signed-apk; pushd signed-apk
           mv ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk .
+
+      - name: Upload APK artifact (unsigned)
+        if: env.UPLOAD_ARTIFACT == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}-apk
+          path: signed-apk/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
 
       # https://github.com/r0adkll/sign-android-release/issues/84#issuecomment-1889636075
       - name: Setup sign tool version variable
