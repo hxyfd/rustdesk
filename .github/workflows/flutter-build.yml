@@ -12,6 +12,9 @@ on:
       publish-update-metadata:
         type: boolean
         default: false
+      build-type:
+        type: string
+        default: "user"
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -224,6 +227,15 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+
+      - name: Patch built-in server & options
+        shell: bash
+        env:
+          RD_SERVER: ${{ secrets.RENDEZVOUS_SERVER }}
+          RD_KEY: ${{ secrets.RS_PUB_KEY }}
+          RD_API: ${{ secrets.API_SERVER }}
+          RD_BUILD_TYPE: ${{ inputs.build-type }}
+        run: python .github/patch_server.py "$RD_SERVER" "$RD_KEY" "$RD_API" "$RD_BUILD_TYPE"
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
